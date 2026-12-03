@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -16,14 +17,15 @@ import (
 	"gorm.io/gorm"
 )
 
-// Global variable for JWT secret key. In a real app, use environment variables.
-var jwtSecretKey = []byte(os.Getenv("JWT_SECRET"))
+// jwtSecretKey is loaded from JWT_SECRET. Refuse to start without a strong key.
+var jwtSecretKey []byte
 
 func init() {
-	if len(jwtSecretKey) == 0 {
-		log.Println("JWT_SECRET environment variable not set. Using a default insecure key. DO NOT USE IN PRODUCTION.")
-		jwtSecretKey = []byte("supersecretjwtkey") // Insecure default
+	secret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
+	if len(secret) < 32 {
+		log.Fatal("JWT_SECRET must be set to at least 32 characters")
 	}
+	jwtSecretKey = []byte(secret)
 }
 
 // GORM Models
@@ -157,7 +159,7 @@ func authMiddleware() gin.HandlerFunc {
 
 		claims := &Claims{}
 		token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
-			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			if token.Method.Alg() != jwt.SigningMethodHS256.Alg() {
 				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 			}
 			return jwtSecretKey, nil
@@ -202,7 +204,7 @@ func register(c *gin.Context, db *gorm.DB) {
 		return
 	}
 
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), 12)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to hash password"})
 		return
