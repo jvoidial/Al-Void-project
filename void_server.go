@@ -52,7 +52,7 @@ type Post struct {
 	UserID     uuid.UUID `gorm:"type:uuid;not null" json:"user_id"`
 	User       User      `gorm:"foreignKey:UserID;references:ID" json:"user"` // Belongs To relationship
 	Content    string    `gorm:"type:text;not null" json:"content"`
-	gorm.Model          // Adds CreatedAt, UpdatedAt, DeletedAt
+	gorm.Model           // Adds CreatedAt, UpdatedAt, DeletedAt
 }
 
 // BeforeCreate hook to generate a UUID for the Post ID.
