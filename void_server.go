@@ -48,10 +48,10 @@ func (u *User) BeforeCreate(tx *gorm.DB) (err error) {
 
 // Post represents a user's post.
 type Post struct {
-	ID        uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
-	UserID    uuid.UUID `gorm:"type:uuid;not null" json:"user_id"`
-	User      User      `gorm:"foreignKey:UserID;references:ID" json:"user"` // Belongs To relationship
-	Content   string    `gorm:"type:text;not null" json:"content"`
+	ID         uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
+	UserID     uuid.UUID `gorm:"type:uuid;not null" json:"user_id"`
+	User       User      `gorm:"foreignKey:UserID;references:ID" json:"user"` // Belongs To relationship
+	Content    string    `gorm:"type:text;not null" json:"content"`
 	gorm.Model          // Adds CreatedAt, UpdatedAt, DeletedAt
 }
 
