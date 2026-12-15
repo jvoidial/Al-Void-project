@@ -1,4 +1,3 @@
-```go
 package main
 
 import (
@@ -98,6 +97,9 @@ func initDB() *gorm.DB {
 	// DATABASE_URL example: "host=localhost user=gorm password=gorm dbname=gorm port=5432 sslmode=disable TimeZone=Asia/Shanghai"
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
+		if os.Getenv("GIN_MODE") == "release" {
+			log.Fatal("DATABASE_URL must be set when GIN_MODE=release")
+		}
 		log.Println("DATABASE_URL environment variable not set. Using default PostgreSQL DSN.")
 		// Default DSN for local development. Make sure your postgres user/db/password match or change.
 		dsn = "host=localhost user=gorm password=gorm dbname=gorm port=5432 sslmode=disable TimeZone=UTC"
@@ -187,6 +189,20 @@ func authMiddleware() gin.HandlerFunc {
 	}
 }
 
+// validSolanaAddress checks the base58 shape of a Solana public key.
+func validSolanaAddress(addr string) bool {
+	if len(addr) < 32 || len(addr) > 44 {
+		return false
+	}
+	const base58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+	for _, r := range addr {
+		if !strings.ContainsRune(base58, r) {
+			return false
+		}
+	}
+	return true
+}
+
 // Handlers
 
 // register handles user registration.
@@ -194,6 +210,16 @@ func register(c *gin.Context, db *gorm.DB) {
 	var req RegisterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if len(req.Password) < 8 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Password must be at least 8 characters"})
+		return
+	}
+
+	if !validSolanaAddress(req.SolanaWalletAddress) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Solana wallet address"})
 		return
 	}
 
@@ -345,4 +371,3 @@ func main() {
 		log.Fatalf("Server failed to start: %v", err)
 	}
 }
-```

@@ -1,4 +1,3 @@
-```sql
 CREATE TABLE users (
     id BIGSERIAL PRIMARY KEY,
     username VARCHAR(50) UNIQUE NOT NULL,
@@ -91,4 +90,3 @@ CREATE INDEX idx_tips_tipper_id ON tips (tipper_id);
 CREATE INDEX idx_tips_receiver_id ON tips (receiver_id);
 CREATE INDEX idx_tips_post_id ON tips (post_id);
 CREATE INDEX idx_tips_created_at ON tips (created_at);
-```
